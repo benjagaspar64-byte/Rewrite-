@@ -1,0 +1,51 @@
+
+name: Build REWRITE AI APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master", "principal" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Instalar SDK Android
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extraer proyecto
+        run: |
+          ZIP=$(find . -maxdepth 1 -name 'REWRITE_AI_Android_Starter*.zip' -print -quit)
+          test -n "$ZIP"
+          unzip -o "$ZIP" -d /tmp/rewriteai
+          cp -a /tmp/rewriteai/. .
+
+      - name: Compilar APK
+        run: gradle assembleDebug
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: REWRITE-AI-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
